@@ -254,6 +254,15 @@ jobs:
           "$HOME/tools/lld/bin/lld-link" --version | head -n 2
           LLD_PREFIX="$HOME/tools/lld"
 
+          # Expose keg-only llvm@22 and the lld built above under the standard Intel
+          # Homebrew keg paths so UniXNU's tool lookup (/usr/local/opt/llvm/bin,
+          # /usr/local/opt/lld/bin) and llvm-objcopy checks resolve them.
+          sudo ln -sfn "$LLVM_PREFIX" /usr/local/opt/llvm
+          sudo ln -sfn "$LLD_PREFIX" /usr/local/opt/lld
+          ls -la /usr/local/opt/llvm /usr/local/opt/lld
+          test -x /usr/local/opt/llvm/bin/llvm-objcopy
+          test -x /usr/local/opt/lld/bin/lld-link
+
           TOOLCHAIN_DIR="$(pwd)/uefi-toolchain"
           mkdir -p "$TOOLCHAIN_DIR"
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy; do
