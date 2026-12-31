@@ -8,15 +8,11 @@ jobs:
     runs-on: macos-26-intel
     steps:
       - run: |
-          sw_vers
-          echo "--- brew prefix: $(brew --prefix)"
-          echo "--- llvm@20: $(brew --prefix llvm@20 2>&1)"
-          ls $(brew --prefix llvm@20)/bin 2>&1 | head -80
-          echo "--- which lld-link: $(which lld-link 2>&1)"
-          ls $(brew --prefix lld 2>/dev/null)/bin 2>&1 | head
-          echo "--- installed formulae:"
-          brew list --formula 2>&1 | tr '\n' ' '
-          echo ""
-          echo "--- cmake: $(cmake --version | head -1)"
-          echo "--- rustup: $(rustup --version 2>&1 | head -1)"
-          echo "--- python: $(python3 --version)"
+          L20=$(brew --prefix llvm@20); L22=$(brew --prefix llvm@22)
+          echo "L20=$L20  L22=$L22"
+          ls $L20/bin | grep -E '^(clang|llvm-(rc|nm|objcopy|lib|lipolipo))$'
+          $L20/bin/clang --version | head -2
+          $L22/bin/clang --version | head -2
+          echo "--- tools: $(which dtc mtools bison unifdef ninja pkg-config cmake zstd rustup cargo 2>&1 | tr '\n' ' ')"
+          echo "--- go: $(which go 2>&1)"
+          echo "--- disk: $(df -h / | tail -1)"
