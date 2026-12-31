@@ -5,14 +5,10 @@ on:
 
 jobs:
   probe:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
-      - run: |
-          L20=$(brew --prefix llvm@20); L22=$(brew --prefix llvm@22)
-          echo "L20=$L20  L22=$L22"
-          ls $L20/bin | grep -E '^(clang|llvm-(rc|nm|objcopy|lib|lipolipo))$'
-          $L20/bin/clang --version | head -2
-          $L22/bin/clang --version | head -2
-          echo "--- tools: $(which dtc mtools bison unifdef ninja pkg-config cmake zstd rustup cargo 2>&1 | tr '\n' ' ')"
-          echo "--- go: $(which go 2>&1)"
-          echo "--- disk: $(df -h / | tail -1)"
+      - run: sw_vers; uname -m; xcodebuild -version
