@@ -223,12 +223,13 @@ jobs:
           "$IPSW_BIN" version | head -n 2
 
           # Prebuilt glslang (universal release, avoids Homebrew pulling a cmake source build).
+          # Inside the archive glslangValidator is a symlink to bin/glslang.
           curl -fsSL -o "$RUNNER_TEMP/glslang.tar.gz" "https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-macos-universal-release.tar.gz"
           tar -xzf "$RUNNER_TEMP/glslang.tar.gz" -C "$HOME/tools/glslang"
-          GLS_BIN=$(find "$HOME/tools/glslang" -type f -name glslangValidator | head -n 1)
-          chmod +x "$GLS_BIN"
-          echo "$(dirname "$GLS_BIN")" >> "$GITHUB_PATH"
-          "$GLS_BIN" --version | head -n 3
+          ls -la "$HOME/tools/glslang/bin"
+          chmod +x "$HOME/tools/glslang/bin/glslang"
+          echo "$HOME/tools/glslang/bin" >> "$GITHUB_PATH"
+          ("$HOME/tools/glslang/bin/glslangValidator" --version | head -n 3) || true
 
           # LLVM 22 lld builds one `lld` binary that dispatches on argv[0];
           # lld-link is a symlink to it.
