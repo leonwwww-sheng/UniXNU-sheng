@@ -250,8 +250,11 @@ jobs:
           fi
           cp "$LLD_BIN" "$HOME/tools/lld/bin/lld"
           chmod +x "$HOME/tools/lld/bin/lld"
-          ln -sf lld "$HOME/tools/lld/bin/lld-link"
+          for alias in lld-link ld.lld ld64.lld wasm-ld; do
+            ln -sf lld "$HOME/tools/lld/bin/$alias"
+          done
           "$HOME/tools/lld/bin/lld-link" --version | head -n 2
+          "$HOME/tools/lld/bin/ld.lld" --version | head -n 2
           LLD_PREFIX="$HOME/tools/lld"
 
           # Expose keg-only llvm@22 and the lld built above under the standard Intel
