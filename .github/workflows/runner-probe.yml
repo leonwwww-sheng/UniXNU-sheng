@@ -4,19 +4,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  macos15intel:
-    runs-on: macos-15-intel
-    steps:
-      - run: sw_vers; uname -m; xcodebuild -version
-  macos15large:
-    runs-on: macos-15-large
-    steps:
-      - run: sw_vers; uname -m; xcodebuild -version
-  macos13:
-    runs-on: macos-13
-    steps:
-      - run: sw_vers; uname -m; xcodebuild -version
-  macos26intel:
-    runs-on: macos-26-intel
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - run: sw_vers; uname -m; xcodebuild -version
