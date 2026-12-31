@@ -197,15 +197,47 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw glslang
-          LLVM_PREFIX=$(brew --prefix llvm)
-          LLD_PREFIX=$(brew --prefix lld)
+          set -euo pipefail
+          export HOMEBREW_NO_INSTALL_UPGRADE=1
+          export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          # macOS 26 x86_64 has no Homebrew bottles: only build the small formulae
+          # that the runner image does not already provide; reuse the image's
+          # llvm@22 (clang/llvm-rc/llvm-lib/llvm-nm/llvm-objcopy), cmake, ninja.
+          brew install dtc mtools bison glslang
+          LLVM_PREFIX=$(brew --prefix llvm@22)
           BISON_PREFIX=$(brew --prefix bison)
           # Keep Homebrew llvm OFF PATH so Xcode clang compiles XNU/macOS cleanly.
           {
             echo "$HOME/.cargo/bin"
             echo "$BISON_PREFIX/bin"
           } >> "$GITHUB_PATH"
+
+          # Prebuilt ipsw CLI (the tap formula builds Go from source on x86_64).
+          mkdir -p "$HOME/tools/ipsw"
+          curl -fsSL -o "$RUNNER_TEMP/ipsw.tar.gz" "https://github.com/blacktop/ipsw/releases/download/v3.1.764/ipsw_3.1.764_macOS_x86_64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/ipsw.tar.gz" -C "$HOME/tools/ipsw"
+          IPSW_BIN=$(find "$HOME/tools/ipsw" -type f -name ipsw | head -n 1)
+          chmod +x "$IPSW_BIN"
+          echo "$(dirname "$IPSW_BIN")" >> "$GITHUB_PATH"
+          "$IPSW_BIN" version | head -n 2
+
+          # Build lld-link from the pinned LLVM source against the image's llvm@22.
+          git clone --depth 1 --branch llvmorg-22.1.8 --filter=blob:none --sparse https://github.com/llvm/llvm-project.git "$RUNNER_TEMP/llvm-project"
+          git -C "$RUNNER_TEMP/llvm-project" sparse-checkout set lld cmake third-party
+          cmake -S "$RUNNER_TEMP/llvm-project/lld" -B "$RUNNER_TEMP/lld-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLVM_DIR="$LLVM_PREFIX/lib/cmake/llvm" \
+            -DLLVM_INCLUDE_TESTS=OFF \
+            -DLLD_INCLUDE_TESTS=OFF \
+            -DLLD_BUILD_TESTS=OFF \
+            -DCMAKE_INSTALL_PREFIX="$HOME/tools/lld"
+          ninja -C "$RUNNER_TEMP/lld-build" lld-link lld ld64.lld
+          LLD_BIN=$(find "$RUNNER_TEMP/lld-build" -type f -name lld-link | head -n 1)
+          mkdir -p "$HOME/tools/lld/bin"
+          cp "$LLD_BIN" "$HOME/tools/lld/bin/lld-link"
+          LLD_PREFIX="$HOME/tools/lld"
+
           TOOLCHAIN_DIR="$(pwd)/uefi-toolchain"
           mkdir -p "$TOOLCHAIN_DIR"
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy; do
