@@ -5,10 +5,15 @@ on:
 
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel
     steps:
-      - run: sw_vers; uname -m; xcodebuild -version
+      - run: |
+          for k in llvm@20 llvm@22; do
+            P=$(brew --prefix $k)
+            echo "== $k $P"
+            ls $P/bin | tr '\n' ' '; echo
+            ls $P/bin | grep -i lld || echo "no lld in $k"
+          done
+          which ld64.lld lld-link lld ld.lld 2>&1
+          ls /usr/local/opt/lld/bin 2>&1 || true
+          sysctl -n hw.ncpu hw.memsize
