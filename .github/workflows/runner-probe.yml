@@ -5,10 +5,18 @@ on:
 
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel
     steps:
-      - run: sw_vers; uname -m; xcodebuild -version
+      - run: |
+          sw_vers
+          echo "--- brew prefix: $(brew --prefix)"
+          echo "--- llvm@20: $(brew --prefix llvm@20 2>&1)"
+          ls $(brew --prefix llvm@20)/bin 2>&1 | head -80
+          echo "--- which lld-link: $(which lld-link 2>&1)"
+          ls $(brew --prefix lld 2>/dev/null)/bin 2>&1 | head
+          echo "--- installed formulae:"
+          brew list --formula 2>&1 | tr '\n' ' '
+          echo ""
+          echo "--- cmake: $(cmake --version | head -1)"
+          echo "--- rustup: $(rustup --version 2>&1 | head -1)"
+          echo "--- python: $(python3 --version)"
